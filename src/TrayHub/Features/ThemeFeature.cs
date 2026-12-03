@@ -3,7 +3,7 @@ using TrayHub;
 
 namespace TrayHub.Features;
 
-/// <summary>第一个功能模块：切换系统深色/浅色模式。左键单击直接切换，右键菜单可指定目标模式。</summary>
+/// <summary>第一个功能模块：通过右键菜单切换系统深色/浅色模式。</summary></summary>
 public sealed class ThemeFeature : ITrayFeature, IDisposable
 {
     private const string SettingName = "ImmersiveColorSet";
@@ -34,11 +34,6 @@ public sealed class ThemeFeature : ITrayFeature, IDisposable
         menu.Items.Add(_darkItem);
         menu.Items.Add(_lightItem);
         RefreshChecks();
-    }
-
-    public void OnLeftClick()
-    {
-        SwitchTo(ThemeController.Next(ThemeController.GetCurrent(_settings)));
     }
 
     public void OnSystemSettingChanged(string setting)

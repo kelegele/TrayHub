@@ -8,9 +8,6 @@ public interface ITrayFeature
     /// <summary>向托盘右键菜单注册自己的菜单项，并自行维护勾选状态。</summary>
     void PopulateMenu(ContextMenuStrip menu);
 
-    /// <summary>用户左键单击托盘图标。</summary>
-    void OnLeftClick();
-
     /// <summary>系统广播 WM_SETTINGCHANGE，setting 为 lParam 字符串。</summary>
     void OnSystemSettingChanged(string setting);
 

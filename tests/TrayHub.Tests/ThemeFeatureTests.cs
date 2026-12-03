@@ -69,16 +69,6 @@ public class ThemeFeatureTests
     }
 
     [Fact]
-    public void LeftClick_toggles_mode_and_broadcasts_once()
-    {
-        var (feature, settings, broadcaster, _) = Build();
-        feature.OnLeftClick();
-        Assert.Equal(0, settings.Value);
-        Assert.Equal(new[] { "ImmersiveColorSet" }, broadcaster.Sent);
-        feature.Dispose();
-    }
-
-    [Fact]
     public void SystemSettingChange_refreshes_checks_without_broadcast()
     {
         var (feature, settings, broadcaster, menu) = Build();

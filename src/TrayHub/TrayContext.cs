@@ -30,7 +30,6 @@ public sealed class TrayContext : Form
             feature.IconChanged += RefreshIcon;
         }
         RefreshIcon();
-        _notifyIcon.MouseClick += OnTrayMouseClick;
     }
 
     private ContextMenuStrip BuildMenu()
@@ -57,17 +56,6 @@ public sealed class TrayContext : Form
         if (next is not null)
         {
             _notifyIcon.Icon = next;
-        }
-    }
-
-    private void OnTrayMouseClick(object? sender, MouseEventArgs e)
-    {
-        if (e.Button == MouseButtons.Left)
-        {
-            foreach (var feature in _features)
-            {
-                feature.OnLeftClick();
-            }
         }
     }
 
