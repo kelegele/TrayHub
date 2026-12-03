@@ -5,7 +5,7 @@ Windows 系统托盘快捷操作集线器：常驻通知区一个小图标，把
 **当前功能：深色 / 浅色模式切换**（第一个功能模块）
 
 - 右键菜单：「深色模式」「浅色模式」（当前项打勾）、「退出」；切换只通过右键菜单，左键无动作
-- 托盘图标随模式变化：浅色显示太阳 ☀️，深色显示月亮 🌙
+- 托盘图标固定显示应用图标（深色圆角底板+托盘条+黄箭头），不随模式变化
 - 在 Windows 设置里改主题时，托盘图标自动同步
 - 单实例运行，重复启动自动退出
 
@@ -22,7 +22,6 @@ Windows 系统托盘快捷操作集线器：常驻通知区一个小图标，把
 1. 新建类实现 `ITrayFeature`（`src/TrayHub/Features/ITrayFeature.cs`）：
    - `PopulateMenu(menu)` — 注册你的菜单项
    - `OnSystemSettingChanged(setting)` — 响应 `WM_SETTINGCHANGE` 广播
-   - `CurrentIcon` / `IconChanged` — 提供托盘图标
 2. 在 `Program.cs` 的 `features` 数组里注册。
 
 参考实现：`Features/ThemeFeature.cs`（有配套单元测试）。

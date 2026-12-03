@@ -15,21 +15,19 @@ public sealed class TrayContext : Form
 
     private readonly IReadOnlyList<ITrayFeature> _features;
     private readonly NotifyIcon _notifyIcon;
+    private readonly Icon _appIcon;
 
     public TrayContext(IEnumerable<ITrayFeature> features)
     {
         _features = features.ToList();
+        _appIcon = AppIcon.Load();
         _notifyIcon = new NotifyIcon
         {
             Text = "TrayHub",
             Visible = true,
+            Icon = _appIcon,
             ContextMenuStrip = BuildMenu(),
         };
-        foreach (var feature in _features)
-        {
-            feature.IconChanged += RefreshIcon;
-        }
-        RefreshIcon();
     }
 
     private ContextMenuStrip BuildMenu()
@@ -47,16 +45,6 @@ public sealed class TrayContext : Form
         exit.Click += (_, _) => Application.Exit();
         menu.Items.Add(exit);
         return menu;
-    }
-
-    /// <summary>图标所有权归各 feature（创建与释放），托盘壳只引用不释放。</summary>
-    private void RefreshIcon()
-    {
-        var next = _features.Select(f => f.CurrentIcon).FirstOrDefault(i => i is not null);
-        if (next is not null)
-        {
-            _notifyIcon.Icon = next;
-        }
     }
 
     /// <summary>
@@ -98,6 +86,7 @@ public sealed class TrayContext : Form
                     disposable.Dispose();
                 }
             }
+            _appIcon.Dispose();
         }
         base.Dispose(disposing);
     }

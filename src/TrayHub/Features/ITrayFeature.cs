@@ -10,10 +10,4 @@ public interface ITrayFeature
 
     /// <summary>系统广播 WM_SETTINGCHANGE，setting 为 lParam 字符串。</summary>
     void OnSystemSettingChanged(string setting);
-
-    /// <summary>当前托盘图标；null 表示该功能不提供图标。</summary>
-    Icon? CurrentIcon { get; }
-
-    /// <summary>功能状态变化（应刷新托盘图标）时触发。</summary>
-    event Action? IconChanged;
 }

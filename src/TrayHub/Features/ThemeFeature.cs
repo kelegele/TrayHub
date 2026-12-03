@@ -3,8 +3,8 @@ using TrayHub;
 
 namespace TrayHub.Features;
 
-/// <summary>第一个功能模块：通过右键菜单切换系统深色/浅色模式。</summary></summary>
-public sealed class ThemeFeature : ITrayFeature, IDisposable
+/// <summary>第一个功能模块：通过右键菜单切换系统深色/浅色模式。</summary>
+public sealed class ThemeFeature : ITrayFeature
 {
     private const string SettingName = "ImmersiveColorSet";
 
@@ -12,18 +12,12 @@ public sealed class ThemeFeature : ITrayFeature, IDisposable
     private readonly ISettingChangeBroadcaster _broadcaster;
     private ToolStripMenuItem? _darkItem;
     private ToolStripMenuItem? _lightItem;
-    private Icon? _icon;
 
     public ThemeFeature(IThemeSettings settings, ISettingChangeBroadcaster broadcaster)
     {
         _settings = settings;
         _broadcaster = broadcaster;
-        UpdateIcon(ThemeController.GetCurrent(_settings));
     }
-
-    public event Action? IconChanged;
-
-    public Icon? CurrentIcon => _icon;
 
     public void PopulateMenu(ContextMenuStrip menu)
     {
@@ -40,29 +34,15 @@ public sealed class ThemeFeature : ITrayFeature, IDisposable
     {
         if (setting == SettingName)
         {
-            Refresh();
+            RefreshChecks();
         }
-    }
-
-    public void Dispose()
-    {
-        var old = _icon;
-        _icon = null;
-        old?.Dispose();
     }
 
     private void SwitchTo(ThemeMode mode)
     {
         ThemeController.Apply(_settings, mode);
         _broadcaster.Broadcast(SettingName);
-        Refresh();
-    }
-
-    private void Refresh()
-    {
-        var current = ThemeController.GetCurrent(_settings);
-        RefreshChecks(current);
-        UpdateIcon(current);
+        RefreshChecks(mode);
     }
 
     private void RefreshChecks(ThemeMode? current = null)
@@ -74,13 +54,5 @@ public sealed class ThemeFeature : ITrayFeature, IDisposable
         var mode = current ?? ThemeController.GetCurrent(_settings);
         _darkItem.Checked = mode == ThemeMode.Dark;
         _lightItem.Checked = mode == ThemeMode.Light;
-    }
-
-    private void UpdateIcon(ThemeMode mode)
-    {
-        var old = _icon;
-        _icon = ThemeIconFactory.Create(mode);
-        old?.Dispose();
-        IconChanged?.Invoke();
     }
 }

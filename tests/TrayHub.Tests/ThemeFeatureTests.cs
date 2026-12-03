@@ -55,7 +55,6 @@ public class ThemeFeatureTests
         Assert.Equal(new[] { "ImmersiveColorSet" }, broadcaster.Sent);
         Assert.True(((ToolStripMenuItem)menu.Items[0]).Checked);
         Assert.False(((ToolStripMenuItem)menu.Items[1]).Checked);
-        feature.Dispose();
     }
 
     [Fact]
@@ -65,7 +64,6 @@ public class ThemeFeatureTests
         menu.Items[1].PerformClick();
         Assert.Equal(1, settings.Value);
         Assert.Equal(new[] { "ImmersiveColorSet" }, broadcaster.Sent);
-        feature.Dispose();
     }
 
     [Fact]
@@ -81,20 +79,5 @@ public class ThemeFeatureTests
         feature.OnSystemSettingChanged("Other"); // 无关设置变更：无异常、无变化
         Assert.True(((ToolStripMenuItem)menu.Items[0]).Checked);
         Assert.Empty(broadcaster.Sent);
-        feature.Dispose();
-    }
-
-    [Fact]
-    public void IconChanged_fires_and_CurrentIcon_changes_on_switch()
-    {
-        var (feature, _, _, menu) = Build();
-        Assert.NotNull(feature.CurrentIcon);
-        var before = feature.CurrentIcon;
-        int fired = 0;
-        feature.IconChanged += () => fired++;
-        menu.Items[0].PerformClick();
-        Assert.Equal(1, fired);
-        Assert.NotSame(before, feature.CurrentIcon);
-        feature.Dispose();
     }
 }
