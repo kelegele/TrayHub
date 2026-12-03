@@ -59,6 +59,19 @@ public sealed class TrayContext : Form
         }
     }
 
+    /// <summary>
+    /// Application.Run(form) 默认会把窗体设为可见；托盘壳必须永不可见。
+    /// 但要保留窗体句柄（用于 WndProc 接收 WM_SETTINGCHANGE 广播），故在首次设可见时创建句柄。
+    /// </summary>
+    protected override void SetVisibleCore(bool value)
+    {
+        if (!IsHandleCreated)
+        {
+            CreateHandle();
+        }
+        base.SetVisibleCore(false);
+    }
+
     protected override void WndProc(ref Message m)
     {
         base.WndProc(ref m);
