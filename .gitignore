@@ -482,3 +482,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# RGB scheduler runtime (third-party binary + local logs)
+scheduler/OpenRGB/
+scheduler/logs/
+scheduler/register_result.txt

@@ -1,0 +1,32 @@
+# AGENTS.md — TrayHub
+
+托盘集线器（.NET 10 WinForms 单实例托盘应用）：深浅色切换 + RGB 开关/定时自动化。
+
+## Build & Test
+
+- 测试：`dotnet test tests/TrayHub.Tests`（21 个用例：主题菜单结构、时间窗边界、图标）
+- 发布（框架依赖单文件，~242KB）：`dotnet publish src/TrayHub -c Release -p:PublishSingleFile=true -p:SelfContained=false`
+- ⚠️ 勿加 `-r win-x64`，会产出 116MB 自包含包
+- 发布前先 `Stop-Process -Name TrayHub`，否则输出文件被锁报 MSB4018
+- 运行日志：`%LOCALAPPDATA%\TrayHub\trace.log`
+
+## 功能模块（Features/ITrayFeature 接缝）
+
+- `ThemeFeature`：深浅色切换（注册表 + WM_SETTINGCHANGE 广播）
+- `RgbFeature`：RGB 开关 + 时间窗自动调度
+
+## RGB 子系统架构
+
+- 时间窗：08:00–23:30 亮（ShouldBeOn，边界含头不含尾），其余灭
+- 启动即对齐时间窗（替代原开机任务 RGB_Boot_State），每 30s 检测窗口跨越；手动切换视为已对齐，不会被调度器立即改回
+- 执行委托计划任务 RGB_Lights_Off / RGB_Lights_On（S4U+Highest、无触发器、多动作内联：sc.exe 控 LightingService + OpenRGB 写黑），运行时零脚本
+- 非提权触发的前提：任务 SD 已授予用户 SID（`tools/register_rgb_tasks.ps1` 负责；重注册任务后必须重设，否则 UAC 过滤令牌下 Administrators 为 deny-only 会拒绝访问）
+- OpenRGB 便携版：`scheduler/OpenRGB/`（gitignored，49MB 第三方二进制）；`--device "4070"` / `"B760M"` 按名字定位
+- 检测器白名单：`tools/whitelist_detectors.ps1`（889→2 个，冷启动 3.2s→2.8s；OpenRGB 升级或配置重置后变慢就重跑，备份 `OpenRGB.json.bak` 在 `%APPDATA%\OpenRGB\`）
+- TrayHub 自启：HKCU `...\CurrentVersion\Run` 键 `TrayHub` 指向 publish exe
+
+## 坑
+
+- `SynchronizationContext.Current` 在 Feature 构造函数里是 null（早于 WinForms 控件创建），UI marshal 到 `PopulateMenu` 里再捕获
+- 后台线程做完事用 `_ui?.Post` 回 UI 刷状态；`sc query`/`schtasks` 每次进程冷启动都有数百 ms 开销，别放 UI 线程
+- 集成测试无法覆盖托盘菜单点击，UI 行为靠 trace.log + 用户目测

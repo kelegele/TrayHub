@@ -42,7 +42,11 @@ public sealed class TrayContext : Form
             menu.Items.Add(new ToolStripSeparator());
         }
         var exit = new ToolStripMenuItem("退出");
-        exit.Click += (_, _) => Application.Exit();
+        exit.Click += (_, _) =>
+        {
+            TraceLog.Write("exit menu clicked");
+            Application.Exit();
+        };
         menu.Items.Add(exit);
         return menu;
     }
@@ -62,14 +66,29 @@ public sealed class TrayContext : Form
 
     protected override void WndProc(ref Message m)
     {
-        base.WndProc(ref m);
-        if (m.Msg == WM_SETTINGCHANGE && Marshal.PtrToStringAuto(m.LParam) == ThemeSettingName)
+        if (m.Msg is 0x0010 or 0x0011 or 0x0012 or 0x0016) // WM_CLOSE/QUERYENDSESSION/QUIT/ENDSESSION
         {
-            foreach (var feature in _features)
+            TraceLog.Write($"received suspicious message 0x{m.Msg:X4}");
+        }
+        base.WndProc(ref m);
+        if (m.Msg == WM_SETTINGCHANGE)
+        {
+            var s = Marshal.PtrToStringAuto(m.LParam) ?? "<null>";
+            TraceLog.Write($"WM_SETTINGCHANGE received: '{s}'");
+            if (s == ThemeSettingName)
             {
-                feature.OnSystemSettingChanged(ThemeSettingName);
+                foreach (var feature in _features)
+                {
+                    feature.OnSystemSettingChanged(ThemeSettingName);
+                }
             }
         }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        TraceLog.Write("form OnClosed");
+        base.OnClosed(e);
     }
 
     protected override void Dispose(bool disposing)

@@ -1,0 +1,219 @@
+using System.Diagnostics;
+using System.Windows.Forms;
+
+namespace TrayHub.Features;
+
+/// <summary>
+/// RGB 开关 + 深浅时间窗自动调度（08:00–23:30 亮，其余灭；开机按当前窗对齐）。
+/// 提权执行委托计划任务 RGB_Lights_Off/On（S4U+Highest 多动作：sc 控服务 + OpenRGB 写黑），
+/// 本模块只做决策、触发与状态轮询，运行时零脚本。
+/// </summary>
+public sealed class RgbFeature : ITrayFeature
+{
+    private const string ServiceName = "LightingService";
+    private const string OffTask = "RGB_Lights_Off";
+    private const string OnTask = "RGB_Lights_On";
+    private const int OnWindowStart = 8 * 60;      // 08:00
+    private const int OnWindowEnd = 23 * 60 + 30;  // 23:30
+
+    private readonly ToolStripMenuItem _root = new("RGB 开关");
+    private readonly ToolStripMenuItem _status = new("当前：RGB 已开启") { Enabled = false };
+    private readonly ToolStripMenuItem _action = new("关闭 RGB（约需 5 秒）");
+    private SynchronizationContext? _ui;
+    private readonly System.Threading.Timer _windowTimer;
+    private bool _lastWindowOn;  // 最近识别的时间窗状态，用于检测窗口跨越
+    private bool _started;
+    private int _flight;         // 0=空闲 1=执行中（菜单切换与自动调度共用单飞闸）
+
+    public RgbFeature()
+    {
+        _action.Click += (_, _) => Toggle();
+        _windowTimer = new System.Threading.Timer(_ => WindowTick());
+    }
+
+    public void PopulateMenu(ContextMenuStrip menu)
+    {
+        // 此刻 WinForms 控件已创建，SynchronizationContext 可用（构造函数里还是 null）
+        _ui ??= SynchronizationContext.Current;
+        _root.DropDownItems.Add(_status);
+        _root.DropDownItems.Add(_action);
+        menu.Items.Add(_root);
+        menu.Opening += (_, _) => RefreshStatus();
+        RefreshStatus();
+        StartAutomation();
+    }
+
+    public void OnSystemSettingChanged(string setting)
+    {
+        // RGB 状态无系统广播，靠菜单打开与调度器刷新。
+    }
+
+    /// <summary>08:00（含）至 23:30（不含）应为亮，其余为灭。</summary>
+    public static bool ShouldBeOn(DateTime t)
+    {
+        var m = t.Hour * 60 + t.Minute;
+        return m >= OnWindowStart && m < OnWindowEnd;
+    }
+
+    /// <summary>启动即对齐一次时间窗（替代原 RGB_Boot_State 开机任务），随后每 30s 检测窗口跨越。</summary>
+    private void StartAutomation()
+    {
+        if (_started)
+        {
+            return;
+        }
+        _started = true;
+        Task.Run(() =>
+        {
+            _lastWindowOn = ShouldBeOn(DateTime.Now);
+            TraceLog.Write($"RGB scheduler start, window={(_lastWindowOn ? "ON" : "OFF")}");
+            RunFlow(_lastWindowOn);
+            _windowTimer.Change(30_000, 30_000);
+        });
+    }
+
+    private void WindowTick()
+    {
+        if (Interlocked.CompareExchange(ref _flight, 1, 0) != 0)
+        {
+            return; // 有操作在跑，下个 tick 再看（不更新 _lastWindowOn，跨越不会丢）
+        }
+        var desired = ShouldBeOn(DateTime.Now);
+        if (desired == _lastWindowOn)
+        {
+            _flight = 0;
+            return;
+        }
+        _lastWindowOn = desired;
+        TraceLog.Write($"RGB window crossing -> {(desired ? "ON" : "OFF")}");
+        Task.Run(() => RunFlow(desired));
+    }
+
+    private void Toggle()
+    {
+        if (Interlocked.CompareExchange(ref _flight, 1, 0) != 0)
+        {
+            return;
+        }
+        _action.Enabled = false;
+        _status.Text = "RGB 切换中…（约需 5 秒）";
+        TraceLog.Write("RGB toggle begin (menu)");
+        Task.Run(() =>
+        {
+            var desired = !IsRgbOn();
+            _lastWindowOn = desired; // 手动切换视为已对齐，调度器不会立即改回
+            RunFlow(desired);
+        });
+    }
+
+    /// <summary>调用方已持有 _flight；将实际状态推到 desired，失败自动重试一次，完成后释放闸并刷新 UI。</summary>
+    private void RunFlow(bool desiredOn)
+    {
+        try
+        {
+            for (var attempt = 1; attempt <= 2; attempt++)
+            {
+                if (IsRgbOn() == desiredOn)
+                {
+                    return;
+                }
+                RunTask(desiredOn ? OnTask : OffTask);
+                var deadline = Environment.TickCount + 10_000;
+                while (Environment.TickCount < deadline && IsRgbOn() != desiredOn)
+                {
+                    Thread.Sleep(1000);
+                }
+                if (IsRgbOn() == desiredOn)
+                {
+                    return;
+                }
+                TraceLog.Write($"RGB attempt {attempt} did not reach desired state{(attempt == 1 ? ", retrying" : ", giving up")}");
+            }
+        }
+        catch (Exception ex)
+        {
+            TraceLog.Exception("RgbFeature.RunFlow", ex);
+        }
+        finally
+        {
+            _flight = 0;
+            var finalOn = IsRgbOn();
+            _ui?.Post(_ => ApplyStatus(finalOn), null);
+        }
+    }
+
+    /// <summary>LightingService 运行中＝灯效开启；停止/禁用＝灯效关闭。</summary>
+    internal static bool IsRgbOn()
+    {
+        var output = RunCapture("sc.exe", $"query {ServiceName}");
+        return output.Contains("RUNNING", StringComparison.Ordinal);
+    }
+
+    private static void RunTask(string task)
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo
+            {
+                FileName = "schtasks.exe",
+                Arguments = $"/Run /TN \"{task}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            if (p is null)
+            {
+                TraceLog.Write("schtasks start failed (null process)");
+                return;
+            }
+            p.WaitForExit(8000);
+            TraceLog.Write($"schtasks /Run {task} exit={p.ExitCode}");
+        }
+        catch (Exception ex)
+        {
+            TraceLog.Exception("RunTask " + task, ex);
+        }
+    }
+
+    private static string RunCapture(string fileName, string arguments)
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = arguments,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                CreateNoWindow = true,
+            });
+            var output = p?.StandardOutput.ReadToEnd() ?? "";
+            p?.WaitForExit(3000);
+            return output;
+        }
+        catch (Exception ex)
+        {
+            TraceLog.Exception("RunCapture " + fileName, ex);
+            return "";
+        }
+    }
+
+    private void RefreshStatus()
+    {
+        try
+        {
+            ApplyStatus(IsRgbOn());
+        }
+        catch (Exception ex)
+        {
+            TraceLog.Exception("RgbFeature.RefreshStatus", ex);
+        }
+    }
+
+    private void ApplyStatus(bool on)
+    {
+        _status.Text = on ? "当前：RGB 已开启" : "当前：RGB 已关闭";
+        _action.Text = on ? "关闭 RGB（约需 5 秒）" : "开启 RGB（约需 5 秒）";
+        _action.Enabled = true;
+        TraceLog.Write($"RGB status refreshed: {(on ? "on" : "off")}");
+    }
+}
