@@ -1,7 +1,7 @@
 """从 icon.svg 同一组几何参数生成多尺寸 assets/icon.ico。
 
 母版: assets/icon.svg（手绘矢量）。改任何几何参数必须同步修改 SVG 与本文件。
-用法: F:/dev/miniconda3/python.exe tools/build_icon.py
+用法: uv run --with pillow python tools/build_icon.py
 """
 
 from pathlib import Path
@@ -19,11 +19,8 @@ VIEW = 256.0
 TILE_RADIUS = 56.0
 BG_TOP = (0x2B, 0x31, 0x40)        # #2B3140
 BG_BOTTOM = (0x16, 0x1A, 0x22)     # #161A22
-BAR = (48.0, 168.0, 208.0, 196.0)  # x0,y0,x1,y1 托盘横条
-BAR_RADIUS = 14.0
-BAR_COLOR = (0xE9, 0xEE, 0xF7)     # #E9EEF7
-ARROW = [(104.0, 140.0), (128.0, 104.0), (152.0, 140.0)]  # 上箭头折线
-ARROW_WIDTH = 16.0
+ARROW = [(88.0, 146.0), (128.0, 94.0), (168.0, 146.0)]  # 上箭头折线（唯一元素）
+ARROW_WIDTH = 26.0
 ARROW_COLOR = (0xFF, 0xC9, 0x4D)   # #FFC94D
 
 
@@ -50,12 +47,7 @@ def draw_icon(size: int) -> Image.Image:
     img = _gradient_tile(big, TILE_RADIUS * k)
     d = ImageDraw.Draw(img)
 
-    # ② 托盘横条
-    d.rounded_rectangle(
-        [round(v * k) for v in BAR], radius=BAR_RADIUS * k, fill=BAR_COLOR + (255,)
-    )
-
-    # ③ 黄色上箭头：折线 + 圆角端点
+    # 上箭头折线：圆角端点
     pts = [(round(x * k), round(y * k)) for x, y in ARROW]
     d.line(pts, fill=ARROW_COLOR + (255,), width=round(ARROW_WIDTH * k), joint="curve")
     r = ARROW_WIDTH * k / 2
@@ -79,13 +71,12 @@ def main() -> None:
         count = int.from_bytes(f.read(2), "little")
         entries = []
         for _ in range(count):
-            data = f.read(16)
-            w = data[0] or 256
-            h = data[1] or 256
-            entries.append(f"{w}x{h}")
-    assert reserved == 0 and kind == 1, "不是合法的 ICO 文件"
-    print(f"ico 写入完成: {OUT_ICO}")
-    print(f"包含尺寸 ({count}): {', '.join(entries)}")
+            w, h, _, _, planes, bpp, data_len, offset = (
+                int.from_bytes(f.read(n), "little") for n in (1, 1, 1, 1, 2, 2, 4, 4)
+            )
+            entries.append(f"{w or 256}x{h or 256}@{bpp}bit")
+        assert reserved == 0 and kind == 1, "不是合法 ICO"
+        print(f"ico frames: {', '.join(entries)}")
 
 
 if __name__ == "__main__":

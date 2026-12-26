@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <!-- TrayHub 应用图标：托盘快捷操作（底板 + 托盘条 + 弹出箭头），无文字。
+  <!-- TrayHub 应用图标：单一几何元素——琥珀色上箭头（托盘弹出），无文字。
        几何参数与 tools/build_icon.py 共用，改一处必须同步另一处。 -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -7,11 +7,9 @@
       <stop offset="1" stop-color="#161A22"/>
     </linearGradient>
   </defs>
-  <!-- ① 深色圆角底板 -->
+  <!-- 深色渐变圆角底板 -->
   <rect x="0" y="0" width="256" height="256" rx="56" fill="url(#bg)"/>
-  <!-- ② 托盘横条 -->
-  <rect x="48" y="168" width="160" height="28" rx="14" fill="#E9EEF7"/>
-  <!-- ③ 黄色上箭头（弹出） -->
-  <polyline points="104,140 128,104 152,140" fill="none" stroke="#FFC94D"
-            stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 唯一元素：上箭头折线（圆角端点） -->
+  <polyline points="88,146 128,94 168,146" fill="none" stroke="#FFC94D"
+            stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
