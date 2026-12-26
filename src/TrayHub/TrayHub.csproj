@@ -13,4 +13,8 @@
     <EmbeddedResource Include="..\..\assets\icon.ico" LogicalName="TrayHub.icon.ico" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="AntdUI" Version="2.5.2" />
+  </ItemGroup>
+
 </Project>

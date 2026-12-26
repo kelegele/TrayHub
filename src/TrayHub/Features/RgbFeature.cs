@@ -182,6 +182,7 @@ public sealed class RgbFeature : ITrayFeature
                 TraceLog.Exception("RgbScheduleStore.Save", ex);
             }
             TraceLog.Write($"RGB schedule updated: on={_schedule.OnMinutes} off={_schedule.OffMinutes}");
+            // 优先级：最新保存配置 > 最新手动开关 > 配置定时点。手动切换后保存，此 tick 亦按新配置立即对齐（覆盖手动态）
             _windowTimer.Change(1_000, 30_000); // 1 秒后按新窗口对齐
         }
         _settingsDialog = null;
