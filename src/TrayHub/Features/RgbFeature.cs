@@ -13,12 +13,13 @@ public sealed class RgbFeature : ITrayFeature
     private const string ServiceName = "LightingService";
     private const string OffTask = "RGB_Lights_Off";
     private const string OnTask = "RGB_Lights_On";
-    private const int OnWindowStart = 8 * 60;      // 08:00
-    private const int OnWindowEnd = 23 * 60 + 30;  // 23:30
 
     private readonly ToolStripMenuItem _root = new("RGB 开关");
     private readonly ToolStripMenuItem _status = new("当前：RGB 已开启") { Enabled = false };
     private readonly ToolStripMenuItem _action = new("关闭 RGB（约需 5 秒）");
+    private readonly ToolStripMenuItem _scheduleItem = new("定时设置…");
+    private RgbScheduleSettings _schedule = new();
+    private RgbScheduleDialog? _settingsDialog;
     private SynchronizationContext? _ui;
     private readonly System.Threading.Timer _windowTimer;
     private bool _lastWindowOn;  // 最近识别的时间窗状态，用于检测窗口跨越
@@ -27,7 +28,9 @@ public sealed class RgbFeature : ITrayFeature
 
     public RgbFeature()
     {
+        _schedule = RgbScheduleStore.Load(RgbScheduleStore.DefaultPath);
         _action.Click += (_, _) => Toggle();
+        _scheduleItem.Click += (_, _) => OpenSettingsDialog();
         _windowTimer = new System.Threading.Timer(_ => WindowTick());
     }
 
@@ -37,6 +40,7 @@ public sealed class RgbFeature : ITrayFeature
         _ui ??= SynchronizationContext.Current;
         _root.DropDownItems.Add(_status);
         _root.DropDownItems.Add(_action);
+        _root.DropDownItems.Add(_scheduleItem);
         menu.Items.Add(_root);
         menu.Opening += (_, _) => RefreshStatus();
         RefreshStatus();
@@ -48,12 +52,20 @@ public sealed class RgbFeature : ITrayFeature
         // RGB 状态无系统广播，靠菜单打开与调度器刷新。
     }
 
-    /// <summary>08:00（含）至 23:30（不含）应为亮，其余为灭。</summary>
-    public static bool ShouldBeOn(DateTime t)
+    /// <summary>按当前配置的时间窗判断应为亮还是灭。窗口可配置且支持跨午夜；两者相等＝恒亮。</summary>
+    public static bool ShouldBeOn(DateTime t, int onMinutes, int offMinutes)
     {
         var m = t.Hour * 60 + t.Minute;
-        return m >= OnWindowStart && m < OnWindowEnd;
+        if (onMinutes == offMinutes)
+        {
+            return true;
+        }
+        return onMinutes < offMinutes
+            ? m >= onMinutes && m < offMinutes
+            : m >= onMinutes || m < offMinutes;
     }
+
+    private bool ShouldBeOnNow(DateTime t) => ShouldBeOn(t, _schedule.OnMinutes, _schedule.OffMinutes);
 
     /// <summary>启动即对齐一次时间窗（替代原 RGB_Boot_State 开机任务），随后每 30s 检测窗口跨越。</summary>
     private void StartAutomation()
@@ -65,8 +77,8 @@ public sealed class RgbFeature : ITrayFeature
         _started = true;
         Task.Run(() =>
         {
-            _lastWindowOn = ShouldBeOn(DateTime.Now);
-            TraceLog.Write($"RGB scheduler start, window={(_lastWindowOn ? "ON" : "OFF")}");
+            _lastWindowOn = ShouldBeOnNow(DateTime.Now);
+            TraceLog.Write($"RGB scheduler start, window={(_lastWindowOn ? "ON" : "OFF")} (on={_schedule.OnMinutes} off={_schedule.OffMinutes})");
             RunFlow(_lastWindowOn);
             _windowTimer.Change(30_000, 30_000);
         });
@@ -78,7 +90,7 @@ public sealed class RgbFeature : ITrayFeature
         {
             return; // 有操作在跑，下个 tick 再看（不更新 _lastWindowOn，跨越不会丢）
         }
-        var desired = ShouldBeOn(DateTime.Now);
+        var desired = ShouldBeOnNow(DateTime.Now);
         if (desired == _lastWindowOn)
         {
             _flight = 0;
@@ -139,6 +151,32 @@ public sealed class RgbFeature : ITrayFeature
             _flight = 0;
             var finalOn = IsRgbOn();
             _ui?.Post(_ => ApplyStatus(finalOn), null);
+        }
+    }
+
+    private void OpenSettingsDialog()
+    {
+        if (_settingsDialog is { IsDisposed: false })
+        {
+            _settingsDialog.Activate();
+            return;
+        }
+        var dlg = new RgbScheduleDialog(_schedule.OnMinutes, _schedule.OffMinutes);
+        _settingsDialog = dlg;
+        if (dlg.ShowDialog() == DialogResult.OK)
+        {
+            _schedule.OnMinutes = dlg.OnMinutes;
+            _schedule.OffMinutes = dlg.OffMinutes;
+            try
+            {
+                RgbScheduleStore.Save(_schedule, RgbScheduleStore.DefaultPath);
+            }
+            catch (Exception ex)
+            {
+                TraceLog.Exception("RgbScheduleStore.Save", ex);
+            }
+            TraceLog.Write($"RGB schedule updated: on={_schedule.OnMinutes} off={_schedule.OffMinutes}");
+            _windowTimer.Change(1_000, 30_000); // 1 秒后按新窗口对齐
         }
     }
 

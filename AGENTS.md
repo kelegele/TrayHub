@@ -4,7 +4,7 @@
 
 ## Build & Test
 
-- 测试：`dotnet test tests/TrayHub.Tests`（21 个用例：主题菜单结构、时间窗边界、图标）
+- 测试：`dotnet test tests/TrayHub.Tests`（29 个用例：主题菜单结构、时间窗边界/跨午夜/恒亮、图标）
 - 发布（框架依赖单文件，~242KB）：`dotnet publish src/TrayHub -c Release -p:PublishSingleFile=true -p:SelfContained=false`
 - ⚠️ 勿加 `-r win-x64`，会产出 116MB 自包含包
 - 发布前先 `Stop-Process -Name TrayHub`，否则输出文件被锁报 MSB4018
@@ -17,7 +17,7 @@
 
 ## RGB 子系统架构
 
-- 时间窗：08:00–23:30 亮（ShouldBeOn，边界含头不含尾），其余灭
+- 时间窗：可配置（托盘 RGB 子菜单 →「定时设置…」，存 `%LOCALAPPDATA%\TrayHub\settings.json`；默认 08:00–23:30；支持跨午夜窗口如 22:00–06:00；两时间相等＝恒亮；含头不含尾）
 - 启动即对齐时间窗（替代原开机任务 RGB_Boot_State），每 30s 检测窗口跨越；手动切换视为已对齐，不会被调度器立即改回
 - 执行委托计划任务 RGB_Lights_Off / RGB_Lights_On（S4U+Highest、无触发器、多动作内联：sc.exe 控 LightingService + OpenRGB 写黑），运行时零脚本
 - 非提权触发的前提：任务 SD 已授予用户 SID（`tools/register_rgb_tasks.ps1` 负责；重注册任务后必须重设，否则 UAC 过滤令牌下 Administrators 为 deny-only 会拒绝访问）
