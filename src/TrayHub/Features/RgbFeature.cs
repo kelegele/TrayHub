@@ -156,14 +156,20 @@ public sealed class RgbFeature : ITrayFeature
 
     private void OpenSettingsDialog()
     {
-        if (_settingsDialog is { IsDisposed: false })
+        // ShowDialog 关闭后窗体只是隐藏而非销毁（IsDisposed 仍为 false）：
+        // 只有「仍在显示中」才走前置聚焦，否则销毁旧实例重建，否则永远打不开
+        if (_settingsDialog is { IsDisposed: false, Visible: true })
         {
             _settingsDialog.Activate();
             return;
         }
-        var dlg = new RgbScheduleDialog(_schedule.OnMinutes, _schedule.OffMinutes);
+        _settingsDialog?.Dispose();
+        _settingsDialog = null;
+
+        using var dlg = new RgbScheduleDialog(_schedule.OnMinutes, _schedule.OffMinutes);
         _settingsDialog = dlg;
-        if (dlg.ShowDialog() == DialogResult.OK)
+        var result = dlg.ShowDialog();
+        if (result == DialogResult.OK)
         {
             _schedule.OnMinutes = dlg.OnMinutes;
             _schedule.OffMinutes = dlg.OffMinutes;
@@ -178,6 +184,7 @@ public sealed class RgbFeature : ITrayFeature
             TraceLog.Write($"RGB schedule updated: on={_schedule.OnMinutes} off={_schedule.OffMinutes}");
             _windowTimer.Change(1_000, 30_000); // 1 秒后按新窗口对齐
         }
+        _settingsDialog = null;
     }
 
     /// <summary>LightingService 运行中＝灯效开启；停止/禁用＝灯效关闭。</summary>

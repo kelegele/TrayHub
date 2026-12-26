@@ -30,3 +30,4 @@
 - `SynchronizationContext.Current` 在 Feature 构造函数里是 null（早于 WinForms 控件创建），UI marshal 到 `PopulateMenu` 里再捕获
 - 后台线程做完事用 `_ui?.Post` 回 UI 刷状态；`sc query`/`schtasks` 每次进程冷启动都有数百 ms 开销，别放 UI 线程
 - 集成测试无法覆盖托盘菜单点击，UI 行为靠 trace.log + 用户目测
+- UI 改动交付前必须截图自查确认效果，勿凭代码推断视觉（可 `pwsh -STA` 加载程序集 `Show()` 后 `CopyFromScreen` 截屏，pwsh 7.6 可载 net10 程序集）
