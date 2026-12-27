@@ -494,3 +494,5 @@ scheduler/register_result.txt
 .claude/settings.local.json
 .pi/extensions/project-handoff.ts
 # <<< project-handoff:hook-configs:v1 <<<
+# 截图工具生成物（tools/shot_dialog.ps1 输出，可随时重新生成）
+/docs/dialog_preview.png
