@@ -4,10 +4,11 @@
 
 ## Build & Test
 
-- 测试：`dotnet test tests/TrayHub.Tests`（29 个用例：主题菜单结构、时间窗边界/跨午夜/恒亮、图标）
-- 发布（框架依赖单文件，~242KB）：`dotnet publish src/TrayHub -c Release -p:PublishSingleFile=true -p:SelfContained=false`
+- 测试：`dotnet test tests/TrayHub.Tests`（44 个用例：主题菜单结构、时间窗边界/跨午夜/恒亮、图标、Palette 钉值、Motion 缓动）
+- 发布（框架依赖单文件，~280KB）：`dotnet publish src/TrayHub -c Release -p:PublishSingleFile=true -p:SelfContained=false`
 - ⚠️ 勿加 `-r win-x64`，会产出 116MB 自包含包
 - 发布前先 `Stop-Process -Name TrayHub`，否则输出文件被锁报 MSB4018
+- **打 tag / 发 Release 前必须同步更新 README.md**（功能、用法、包体大小对照实际 UI），并跑一遍 `dotnet test`
 - 运行日志：`%LOCALAPPDATA%\TrayHub\trace.log`
 
 ## 功能模块（Features/ITrayFeature 接缝）

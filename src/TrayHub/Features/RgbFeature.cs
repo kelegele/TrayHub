@@ -67,11 +67,15 @@ public sealed class RgbFeature : ITrayFeature
 
     private bool ShouldBeOnNow(DateTime t) => ShouldBeOn(t, _schedule.OnMinutes, _schedule.OffMinutes);
 
+    /// <summary>预览/调试模式可关闭自动调度（避免预览实例真的去切灯）。</summary>
+    public bool EnableAutomation { get; set; } = true;
+
     /// <summary>启动即对齐一次时间窗（替代原 RGB_Boot_State 开机任务），随后每 30s 检测窗口跨越。</summary>
     private void StartAutomation()
     {
-        if (_started)
+        if (_started || !EnableAutomation)
         {
+            if (!EnableAutomation) { TraceLog.Write("RGB automation disabled (preview)"); }
             return;
         }
         _started = true;

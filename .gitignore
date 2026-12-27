@@ -496,3 +496,8 @@ scheduler/register_result.txt
 # <<< project-handoff:hook-configs:v1 <<<
 # 截图工具生成物（tools/shot_dialog.ps1 输出，可随时重新生成）
 /docs/dialog_preview.png
+
+# UI 审查截图与运行记录（本地留存，不入库）
+/docs/preview_*.png
+/docs/_*.png
+/docs/execution/
