@@ -494,8 +494,3 @@ scheduler/register_result.txt
 .claude/settings.local.json
 .pi/extensions/project-handoff.ts
 # <<< project-handoff:hook-configs:v1 <<<
-# >>> project-handoff:local-docs:v1 >>>
-/HANDOVER.md
-/docs/execution/
-/docs/superpowers/
-# <<< project-handoff:local-docs:v1 <<<
