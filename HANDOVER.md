@@ -10,6 +10,7 @@
 ## 当前任务、状态和记录入口
 
 - **进行中（本轮会话）**：UI 重构——vibe 式全自绘，规范见根目录 `design.md`。**P1 已完成 + 两轮 UI 审查修复完成**（2026-12-27 17:0x 已发布重启，含 --menu-preview 钉住预览模式）：基础设施 + 四个自绘控件 + TrayMenuRenderer；AntdUI 已移除；测试 44/44 绿。审查轮修复：①菜单激活背景矮（Margin 在 Bounds 外 → 改 Padding）②菜单文字左边距（Padding 左 14）③Hairline 10%→16% ④TimeField 子 MaskedTextBox DPI 缩放溢出父控件盖边框（LayoutEdit 钳制 + OnResize）⑤开关 Size 未随 DPI 缩放 ⑥菜单窗口 DWM 圆角（Opened/VisibleChanged/HandleCreated 三处重设）⑦两对话框改卡片式设置行（卡片渐变+圆角+发丝边，文案块与控件同轴垂直居中，行间发丝分隔）⑧静态文案改 OnPaint 直绘（Label 透明模拟有色块残留）⑨TimeField 改圆角凹槽风格 ⑪菜单行高与文字居中 + DPI 缩放终版方案：**菜单字体 10pt 基准 + 系统 DPI 缩放**（ApplyScaledFont：ToolStripDropDown 不随 PMv2 自动缩放恒 96 渲染→显示偏小，且已显示状态改字体不触重排，必须 Show 前设置；150% 屏实际 15pt，行高 ~43 物理=vibe 同级），水平 Padding(14,0,6,0)；**禁用垂直 Padding/Margin**（AutoSize 高度不含 Padding，撑高必贴顶；自绘文字又因每项独立裁剪只有首行渲染）
+- **已发布 v1.0.1**（2026-12-28）：commit 086217e + tag v1.0.1 已推送，GH Release 含 TrayHub-v1.0.1-win64.exe（278KB，需 .NET 10 Desktop Runtime）；csproj 增 Version/AssemblyVersion/FileVersion=1.0.1；发布前 README/AGENTS.md 同步规则已入 AGENTS.md Build & Test
 ⑫字体层级修正（终版）：原正文 9pt 与辅助 12 逻辑 px 在 150% 屏渲染等大导致层级失效；且菜单 11pt 比对话框正文大——统一为逻辑像素规格并按 DPI 显式缩放：正文/行标题 14px（=菜单 11pt 同级）、辅助说明 12px、标题 14px Bold、数字/时间 15px（UiFont/SmallFont 均带 DeviceDpi 参数）；design.md §2 已同步。已抓 vibe 托盘菜单真机图对比（tools/capture_vibe_menu4.ps1 可复现）。截图证据：docs/preview_*.png 全套
 - 待办：P2 = RgbScheduleDialog 加 SegmentedBar（时间窗分段可视化）+ TimeField 步进实战验证；P3 = 捆绑 JetBrains Mono（可选）。均未开工
 - 已提交：HEAD=2c7879f；**工作区未提交**：UI 重构全套 + 旧 RgbScheduleDialog 修复（已被重构取代），待用户目测确认后一并提交
