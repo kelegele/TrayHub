@@ -27,7 +27,7 @@ internal static class Program
 
         var settings = new RegistryThemeSettings();
         var broadcaster = new Win32SettingChangeBroadcaster();
-        ITrayFeature[] features = { new ThemeFeature(settings, broadcaster), new RgbFeature() };
+        ITrayFeature[] features = { new ThemeFeature(settings, broadcaster), new RgbFeature(), new GlobalSettingsFeature() };
         Application.Run(new TrayContext(features));
         TraceLog.Write("Application.Run RETURNED (message loop ended)");
     }
